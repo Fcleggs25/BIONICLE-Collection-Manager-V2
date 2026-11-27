@@ -1,4 +1,3 @@
-
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -44,6 +43,7 @@ function App({ user }) {
   const [groupFilter, setGroupFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [yearFilter, setYearFilter] = useState("All");
+  const [typeFilter, setTypeFilter] = useState("All");
   const [sort, setSort] = useState("name");
 
   const [showAdd, setShowAdd] = useState(false);
@@ -98,7 +98,8 @@ function App({ user }) {
 
   // Find entries that still need a release year.
   const entriesWithoutYear = sets.filter(
-    (set) => !Number.isInteger(Number(set.releaseYear)) ||
+    (set) =>
+      !Number.isInteger(Number(set.releaseYear)) ||
       Number(set.releaseYear) <= 0
   );
 
@@ -122,6 +123,11 @@ function App({ user }) {
           yearFilter === "All" ||
           String(set.releaseYear || "") === yearFilter
       )
+      .filter(
+        (set) =>
+          typeFilter === "All" ||
+          (set.type || "Official Set") === typeFilter
+      )
       .sort((a, b) => {
         if (sort === "number") {
           return (a.number || "").localeCompare(b.number || "");
@@ -143,6 +149,7 @@ function App({ user }) {
     groupFilter,
     statusFilter,
     yearFilter,
+    typeFilter,
     sort,
   ]);
 
@@ -445,6 +452,24 @@ function App({ user }) {
             </select>
           </div>
 
+          {/* Set Type filter */}
+          <div className="filter-box">
+            <Package size={17} />
+
+            <select
+              value={typeFilter}
+              onChange={(event) => setTypeFilter(event.target.value)}
+              aria-label="Filter by set type"
+            >
+              <option value="All">All types</option>
+              <option value="Official Set">Official Sets</option>
+              <option value="Combiner">Combiners</option>
+              <option value="Contest Winner">Contest Winners</option>
+              <option value="Fanon Contest">Fanon Contest</option>
+              <option value="Personal MOC">Personal MOCs</option>
+            </select>
+          </div>
+
           <div className="filter-box">
             <ChevronDown size={17} />
 
@@ -522,9 +547,11 @@ function App({ user }) {
                   <div className="set-details">
                     <span>Set #{set.number || "Custom"}</span>
                     <span>{set.group}</span>
-                    <span>{set.type}</span>
+                    <span>{set.type || "Official Set"}</span>
                     <span>
-                      {set.releaseYear ? `Released ${set.releaseYear}` : "Year not set"}
+                      {set.releaseYear
+                        ? `Released ${set.releaseYear}`
+                        : "Year not set"}
                     </span>
                   </div>
 
