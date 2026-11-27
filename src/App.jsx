@@ -13,6 +13,7 @@ import {
   Pencil,
   Trash2,
   LogOut,
+  Calendar,
 } from "lucide-react";
 
 import { signOut } from "firebase/auth";
@@ -42,6 +43,7 @@ function App({ user }) {
   const [search, setSearch] = useState("");
   const [groupFilter, setGroupFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
+  const [yearFilter, setYearFilter] = useState("All");
   const [sort, setSort] = useState("name");
 
   const [showAdd, setShowAdd] = useState(false);
@@ -83,6 +85,23 @@ function App({ user }) {
     };
   }, [user.uid]);
 
+  // Build the year filter from release years in the collection.
+  const releaseYears = useMemo(() => {
+    return [
+      ...new Set(
+        sets
+          .map((set) => Number(set.releaseYear))
+          .filter((year) => Number.isInteger(year) && year > 0)
+      ),
+    ].sort((a, b) => a - b);
+  }, [sets]);
+
+  // Find entries that still need a release year.
+  const entriesWithoutYear = sets.filter(
+    (set) => !Number.isInteger(Number(set.releaseYear)) ||
+      Number(set.releaseYear) <= 0
+  );
+
   const filteredSets = useMemo(() => {
     return sets
       .filter((set) => {
@@ -98,6 +117,11 @@ function App({ user }) {
       .filter(
         (set) => statusFilter === "All" || set.status === statusFilter
       )
+      .filter(
+        (set) =>
+          yearFilter === "All" ||
+          String(set.releaseYear || "") === yearFilter
+      )
       .sort((a, b) => {
         if (sort === "number") {
           return (a.number || "").localeCompare(b.number || "");
@@ -107,9 +131,20 @@ function App({ user }) {
           return (a.status || "").localeCompare(b.status || "");
         }
 
+        if (sort === "year") {
+          return Number(a.releaseYear || 0) - Number(b.releaseYear || 0);
+        }
+
         return (a.name || "").localeCompare(b.name || "");
       });
-  }, [sets, search, groupFilter, statusFilter, sort]);
+  }, [
+    sets,
+    search,
+    groupFilter,
+    statusFilter,
+    yearFilter,
+    sort,
+  ]);
 
   const completeCount = filteredSets.filter(
     (set) => set.status === "owned"
@@ -185,6 +220,47 @@ function App({ user }) {
       console.error("Failed to delete entry:", error);
       setDbError("Could not delete this entry. Please try again.");
       return false;
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  // Assign 2001 to all entries that don't have a release year.
+  async function assignMissingYears() {
+    if (entriesWithoutYear.length === 0 || saving) return;
+
+    const confirmed = window.confirm(
+      `Assign release year 2001 to ${entriesWithoutYear.length} entries that don't have a year?`
+    );
+
+    if (!confirmed) return;
+
+    setDbError("");
+    setSaving(true);
+
+    try {
+      await Promise.all(
+        entriesWithoutYear.map((set) =>
+          updateEntry(user.uid, set.id, { releaseYear: 2001 })
+        )
+      );
+
+      const missingIds = new Set(
+        entriesWithoutYear.map((set) => set.id)
+      );
+
+      setSets((current) =>
+        current.map((set) =>
+          missingIds.has(set.id)
+            ? { ...set, releaseYear: 2001 }
+            : set
+        )
+      );
+    } catch (error) {
+      console.error("Failed to assign release years:", error);
+      setDbError(
+        "Some release years could not be updated. Refresh the page and try again."
+      );
     } finally {
       setSaving(false);
     }
@@ -278,6 +354,28 @@ function App({ user }) {
           </div>
         </section>
 
+        {entriesWithoutYear.length > 0 && (
+          <div className="year-migration">
+            <div>
+              <strong>
+                {entriesWithoutYear.length} entries need a release year
+              </strong>
+              <p>
+                If these entries are all from 2001, you can assign that year
+                to them together.
+              </p>
+            </div>
+
+            <button
+              className="add-button"
+              onClick={assignMissingYears}
+              disabled={saving || loading}
+            >
+              {saving ? "Updating..." : "Assign 2001"}
+            </button>
+          </div>
+        )}
+
         <section className="toolbar">
           <div className="search-box">
             <Search size={18} />
@@ -331,6 +429,23 @@ function App({ user }) {
           </div>
 
           <div className="filter-box">
+            <Calendar size={17} />
+
+            <select
+              value={yearFilter}
+              onChange={(event) => setYearFilter(event.target.value)}
+            >
+              <option value="All">All years</option>
+
+              {releaseYears.map((year) => (
+                <option key={year} value={String(year)}>
+                  {year}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="filter-box">
             <ChevronDown size={17} />
 
             <select
@@ -340,6 +455,7 @@ function App({ user }) {
               <option value="name">Name A–Z</option>
               <option value="number">Set number</option>
               <option value="status">Status</option>
+              <option value="year">Release year</option>
             </select>
           </div>
         </section>
@@ -407,6 +523,9 @@ function App({ user }) {
                     <span>Set #{set.number || "Custom"}</span>
                     <span>{set.group}</span>
                     <span>{set.type}</span>
+                    <span>
+                      {set.releaseYear ? `Released ${set.releaseYear}` : "Year not set"}
+                    </span>
                   </div>
 
                   {set.status === "incomplete" && (
@@ -446,9 +565,7 @@ function App({ user }) {
               await addSet(entry);
             }
           }}
-          onDelete={
-            editing ? () => deleteSet(editing.id) : null
-          }
+          onDelete={editing ? () => deleteSet(editing.id) : null}
         />
       )}
     </div>
@@ -464,6 +581,9 @@ function EntryModal({
 }) {
   const [name, setName] = useState(entry?.name || "");
   const [number, setNumber] = useState(entry?.number || "");
+  const [releaseYear, setReleaseYear] = useState(
+    entry?.releaseYear ? String(entry.releaseYear) : ""
+  );
   const [group, setGroup] = useState(entry?.group || "Toa");
   const [type, setType] = useState(entry?.type || "Official Set");
   const [variant, setVariant] = useState(entry?.variant || "");
@@ -508,9 +628,24 @@ function EntryModal({
           )
         : [];
 
+    const parsedYear = releaseYear.trim()
+      ? Number(releaseYear)
+      : null;
+
+    if (
+      parsedYear !== null &&
+      (!Number.isInteger(parsedYear) ||
+        parsedYear < 1990 ||
+        parsedYear > 2100)
+    ) {
+      window.alert("Please enter a valid release year.");
+      return;
+    }
+
     await onSave({
       name: name.trim(),
       number: number.trim(),
+      releaseYear: parsedYear,
       group,
       type,
       variant: variant.trim(),
@@ -569,15 +704,29 @@ function EntryModal({
             </label>
 
             <label>
-              Variant
+              Year released
               <input
-                value={variant}
-                onChange={(event) => setVariant(event.target.value)}
-                placeholder="Toa Mata, Turaga..."
+                type="number"
+                min="1990"
+                max="2100"
+                step="1"
+                value={releaseYear}
+                onChange={(event) => setReleaseYear(event.target.value)}
+                placeholder="2001"
                 disabled={saving}
               />
             </label>
           </div>
+
+          <label>
+            Variant
+            <input
+              value={variant}
+              onChange={(event) => setVariant(event.target.value)}
+              placeholder="Toa Mata, Turaga..."
+              disabled={saving}
+            />
+          </label>
 
           <div className="form-row">
             <label>
