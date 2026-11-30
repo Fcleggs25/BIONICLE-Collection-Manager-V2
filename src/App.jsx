@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import {
   Search,
@@ -26,6 +27,7 @@ import {
 } from "./collectionService";
 
 import "./App.css";
+import Collectibles from "./Collectibles";
 
 const statusLabels = {
   owned: "Complete",
@@ -35,6 +37,7 @@ const statusLabels = {
 
 function App({ user }) {
   const [sets, setSets] = useState([]);
+  const [activePage, setActivePage] = useState("sets");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [dbError, setDbError] = useState("");
@@ -61,7 +64,7 @@ function App({ user }) {
         const entries = await loadEntries(user.uid);
 
         if (!cancelled) {
-          setSets(entries);
+          setSets(entries.filter((entry) => entry.entryKind !== "collectible"));
         }
       } catch (error) {
         console.error("Failed to load collection:", error);
@@ -98,8 +101,7 @@ function App({ user }) {
 
   // Find entries that still need a release year.
   const entriesWithoutYear = sets.filter(
-    (set) =>
-      !Number.isInteger(Number(set.releaseYear)) ||
+    (set) => !Number.isInteger(Number(set.releaseYear)) ||
       Number(set.releaseYear) <= 0
   );
 
@@ -124,9 +126,7 @@ function App({ user }) {
           String(set.releaseYear || "") === yearFilter
       )
       .filter(
-        (set) =>
-          typeFilter === "All" ||
-          (set.type || "Official Set") === typeFilter
+        (set) => typeFilter === "All" || (set.type || "Official Set") === typeFilter
       )
       .sort((a, b) => {
         if (sort === "number") {
@@ -307,14 +307,16 @@ function App({ user }) {
             <LogOut size={17} />
           </button>
 
-          <button
-            className="add-button"
-            onClick={() => setShowAdd(true)}
-            disabled={loading || saving}
-          >
-            <Plus size={18} />
-            Add Entry
-          </button>
+          {activePage === "sets" && (
+            <button
+              className="add-button"
+              onClick={() => setShowAdd(true)}
+              disabled={loading || saving}
+            >
+              <Plus size={18} />
+              Add Entry
+            </button>
+          )}
         </div>
       </header>
 
@@ -335,6 +337,15 @@ function App({ user }) {
           </div>
         </section>
 
+        <div className="page-tabs">
+          <button className={activePage === "sets" ? "page-tab active" : "page-tab"} onClick={() => setActivePage("sets")}>Sets</button>
+          <button className={activePage === "collectibles" ? "page-tab active" : "page-tab"} onClick={() => setActivePage("collectibles")}>Collectibles</button>
+        </div>
+
+        {activePage === "collectibles" ? (
+          <Collectibles user={user} />
+        ) : (
+          <>
         <section className="progress-panel">
           <div className="progress-heading">
             <div>
@@ -452,7 +463,6 @@ function App({ user }) {
             </select>
           </div>
 
-          {/* Set Type filter */}
           <div className="filter-box">
             <Package size={17} />
 
@@ -547,11 +557,9 @@ function App({ user }) {
                   <div className="set-details">
                     <span>Set #{set.number || "Custom"}</span>
                     <span>{set.group}</span>
-                    <span>{set.type || "Official Set"}</span>
+                    <span>{set.type}</span>
                     <span>
-                      {set.releaseYear
-                        ? `Released ${set.releaseYear}`
-                        : "Year not set"}
+                      {set.releaseYear ? `Released ${set.releaseYear}` : "Year not set"}
                     </span>
                   </div>
 
@@ -571,6 +579,9 @@ function App({ user }) {
               </article>
             ))}
           </section>
+        )}
+
+          </>
         )}
       </main>
 
