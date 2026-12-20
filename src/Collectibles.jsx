@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Search, Package, X, Save, Download, Upload } from "lucide-react";
+import { Search, Package, X, Save, Download, Upload, ExternalLink } from "lucide-react";
 import { loadEntries, addEntry, updateEntry } from "./collectionService";
 
 const GREAT_KANOHI_COLORS = ["Red", "Blue", "Green", "Brown", "Black", "White", "Silver", "Gold"];
@@ -95,6 +95,7 @@ export default function Collectibles({ user }) {
   const [selected, setSelected] = useState(null);
   const [notes, setNotes] = useState("");
   const [image, setImage] = useState("");
+  const [instructionsUrl, setInstructionsUrl] = useState("");
   const [diskCode, setDiskCode] = useState("");
   const [diskMessage, setDiskMessage] = useState("");
   const [backupMessage, setBackupMessage] = useState("");
@@ -163,6 +164,7 @@ export default function Collectibles({ user }) {
       entryKind: "collectible", catalogKey: item.key, category: item.category,
       name: item.name, variant: item.variant, releaseYear: item.releaseYear || null,
       status: existing?.status || "not-owned", notes: existing?.notes || "", image: existing?.image || "",
+      instructionsUrl: existing?.instructionsUrl || "",
       ...updates,
     };
     try {
@@ -215,7 +217,7 @@ export default function Collectibles({ user }) {
       );
       if (!valid.length) throw new Error("No valid collectible records were found in this backup.");
       const unique = [...new Map(valid.map((record) => [record.catalogKey, record])).values()];
-      if (!window.confirm(`Import ${unique.length} collectible records? Matching items will be updated with the backup's status, notes, and image.`)) return;
+      if (!window.confirm(`Import ${unique.length} collectible records? Matching items will be updated with the backup's status, notes, image, and instructions link.`)) return;
 
       let imported = 0;
       for (const record of unique) {
@@ -228,6 +230,7 @@ export default function Collectibles({ user }) {
           status: record.status,
           notes: typeof record.notes === "string" ? record.notes : "",
           image: typeof record.image === "string" ? record.image : "",
+          instructionsUrl: typeof record.instructionsUrl === "string" ? record.instructionsUrl : "",
         });
         if (!ok) throw new Error(`Could not import ${record.catalogKey}. Import stopped; already imported records remain saved.`);
         imported += 1;
@@ -263,6 +266,7 @@ export default function Collectibles({ user }) {
   function openDetails(item) {
     const entry = savedByKey.get(item.key);
     setSelected(item); setNotes(entry?.notes || ""); setImage(entry?.image || "");
+    setInstructionsUrl(entry?.instructionsUrl || "");
   }
 
   const gridClass = category === "Noble Kanohi" ? "noble-kanohi-grid" :
@@ -341,10 +345,12 @@ export default function Collectibles({ user }) {
         <button className="icon-button" onClick={() => setSelected(null)} aria-label="Close"><X size={20}/></button></div>
       <p>{selected.description}</p>
       {selected.category === "Kanoka Disks" && <div className="kanoka-detail-breakdown"><p><strong>Metru:</strong> {selected.metru} — {selected.flightTrait}</p><p><strong>Power:</strong> {selected.powerLabel}</p><p><strong>Power level:</strong> {selected.levelLabel}</p></div>}
-      <label>Image URL<input value={image} onChange={e => setImage(e.target.value)} placeholder="https://..."/></label>
+      <label>Image URL<input type="url" value={image} onChange={e => setImage(e.target.value)} placeholder="https://..."/></label>
+      <label>Instructions PDF URL<input type="url" value={instructionsUrl} onChange={e => setInstructionsUrl(e.target.value)} placeholder="Paste a link to the set instructions PDF"/></label>
+      {instructionsUrl.trim() && <a className="add-button instructions-link" href={instructionsUrl.trim()} target="_blank" rel="noopener noreferrer"><ExternalLink size={16}/> View Instructions</a>}
       <label>Notes (e.g. alive/dead Krana condition)<textarea value={notes} onChange={e => setNotes(e.target.value)} rows={4}/></label>
       <div className="modal-actions"><button className="cancel-button" onClick={() => setSelected(null)}>Close</button>
-        <button className="add-button" disabled={!!savingKey} onClick={async () => { await saveItem(selected, { notes: notes.trim(), image: image.trim() }); setSelected(null); }}><Save size={16}/> Save details</button></div>
+        <button className="add-button" disabled={!!savingKey} onClick={async () => { await saveItem(selected, { notes: notes.trim(), image: image.trim(), instructionsUrl: instructionsUrl.trim() }); setSelected(null); }}><Save size={16}/> Save details</button></div>
     </div></div>}
   </section>;
 }

@@ -723,69 +723,32 @@ button {
   .collectibles-grid.great-kanohi-grid,.collectibles-grid.noble-kanohi-grid,.collectibles-grid.krana-grid,.collectibles-grid.kraata-grid,.collectibles-grid.kanoka-disks-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* Collection progress, backup controls, and phone-friendly form behavior */
-.category-progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
-.category-progress-card{min-width:0;background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:12px}
-.category-progress-label{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px}
-.category-progress-label strong{color:#e8edf5;overflow-wrap:anywhere}
-.category-progress-label span{color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.category-progress-track{height:5px;margin-top:9px;background:var(--border);border-radius:99px;overflow:hidden}
-.category-progress-track>div{height:100%;background:var(--accent);border-radius:99px;transition:width .2s}
-.backup-toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.backup-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:9px 13px;border:1px solid var(--border);border-radius:10px;background:var(--panel);color:#e8edf5;font:inherit;font-size:13px;cursor:pointer}
-.backup-button:hover{border-color:#465367}
-.backup-file-input{display:none!important}
-.backup-message{flex-basis:100%;margin:0;color:var(--muted);font-size:12px;overflow-wrap:anywhere}
-.disk-auto-register{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;background:var(--panel);border:1px solid var(--border);padding:14px;border-radius:14px;min-width:0}
-.disk-auto-register label{font-size:13px;font-weight:600;color:#e8edf5}
-.disk-auto-register input{width:100%;min-width:0;background:#0d1118;border:1px solid var(--border);border-radius:10px;padding:12px;color:#e8edf5;font:inherit}
-.disk-code-preview,.disk-register-message{font-size:12px;line-height:1.5;color:var(--muted);margin:0;overflow-wrap:anywhere}
-.disk-register-message{color:#e8edf5}
 
-@media(max-width:700px){
-  .collectibles-page{gap:14px;width:100%;min-width:0}
-  .collectibles-heading{align-items:flex-start;flex-direction:column;gap:10px}
-  .collectibles-heading h2{font-size:24px;line-height:1.2}
-  .collectibles-heading>div:first-child,.collectibles-count{max-width:100%}
-  .collectibles-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;width:100%}
-  .collectibles-toolbar .search-box{width:100%;min-width:0}
-  .collectibles-toolbar select{width:100%;min-width:0;min-height:44px}
-  .collectible-type-tabs{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;max-width:100%;padding:0 0 10px;gap:7px;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
-  .collectible-type-tab{flex:0 0 auto;min-height:44px;padding:10px 13px}
-  .category-progress-grid{grid-template-columns:minmax(0,1fr);gap:8px}
-  .category-progress-card{padding:10px 12px}
-  .collectibles-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-  .collectible-card{min-width:0}
-  .collectible-image{height:clamp(105px,34vw,150px)}
-  .collectible-info{padding:9px}
-  .collectible-info h4{font-size:12px;line-height:1.35;overflow-wrap:anywhere}
-  .collectible-info p{font-size:11px;line-height:1.35;overflow-wrap:anywhere;min-height:0;margin-bottom:9px}
-  .collectible-actions{gap:4px;justify-content:space-between}
-  .status-choice{min-width:32px;height:34px;flex:1;max-width:48px}
-  .backup-toolbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}
-  .backup-button{width:100%;min-height:44px;padding:9px 8px;font-size:12px}
-  .backup-message{grid-column:1/-1}
-  .disk-auto-register{padding:12px}
-  .disk-auto-register input{min-height:46px}
-  .kanoka-group-heading{grid-column:1/-1;min-width:0;overflow-wrap:anywhere}
-  .modal-backdrop{padding:12px;align-items:flex-end}
-  .collectible-modal{width:100%;max-width:100%;max-height:90dvh;overflow-y:auto;border-radius:16px 16px 12px 12px;padding:16px;box-sizing:border-box}
-  .collectible-modal .modal-header{gap:10px}
-  .collectible-modal .modal-header h2{font-size:21px;overflow-wrap:anywhere}
-  .collectible-modal label{min-width:0}
-  .collectible-modal input,.collectible-modal textarea{font-size:16px!important;min-height:46px;box-sizing:border-box}
-  .collectible-modal textarea{min-height:110px}
-  .modal-actions{display:flex;gap:8px;flex-wrap:wrap}
-  .modal-actions button{flex:1;min-height:44px}
+/* Plain text link for set building instructions */
+.instructions-text-link {
+  display: inline-block;
+  align-self: flex-start;
+  margin-top: 12px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #e11d48;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color 0.15s ease;
 }
 
-/* Prevent iOS Safari's automatic focus zoom on fields and avoid sideways page panning. */
-@media(max-width:767px){
-  html,body,#root{max-width:100%;overflow-x:hidden}
-  input,select,textarea{font-size:16px!important;max-width:100%;box-sizing:border-box}
-  button{touch-action:manipulation}
-  button{touch-action:manipulation}
-  .collectibles-page *{min-width:0}
-  .collectibles-grid{width:100%;grid-template-columns:repeat(2,minmax(0,1fr))}
-  .collectible-card{width:100%}
+.instructions-text-link:hover {
+  color: #fb7185;
+  text-decoration: underline;
+}
+
+.instructions-text-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+  border-radius: 2px;
 }

@@ -14,6 +14,7 @@ import {
   Trash2,
   LogOut,
   Calendar,
+  ExternalLink,
 } from "lucide-react";
 
 import { signOut } from "firebase/auth";
@@ -575,6 +576,17 @@ function App({ user }) {
                       · View details
                     </button>
                   )}
+
+                  {set.instructionsUrl && (
+                    <a
+                      className="instructions-text-link"
+                      href={set.instructionsUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View Instructions
+                    </a>
+                  )}
                 </div>
               </article>
             ))}
@@ -629,6 +641,9 @@ function EntryModal({
     entry?.status || "not-owned"
   );
   const [image, setImage] = useState(entry?.image || "");
+  const [instructionsUrl, setInstructionsUrl] = useState(
+    entry?.instructionsUrl || ""
+  );
   const [missingParts, setMissingParts] = useState(
     entry?.missingParts || []
   );
@@ -689,6 +704,7 @@ function EntryModal({
       variant: variant.trim(),
       status,
       image: image.trim(),
+      instructionsUrl: instructionsUrl.trim(),
       missingParts: cleanMissingParts,
     });
   }
@@ -828,6 +844,18 @@ function EntryModal({
               placeholder="https://..."
               disabled={saving}
             />
+          </label>
+
+          <label>
+            Instructions PDF URL (optional)
+            <input
+              type="url"
+              value={instructionsUrl}
+              onChange={(event) => setInstructionsUrl(event.target.value)}
+              placeholder="https://..."
+              disabled={saving}
+            />
+            <small>Paste a direct link to the building instructions PDF.</small>
           </label>
 
           {status === "incomplete" && (
